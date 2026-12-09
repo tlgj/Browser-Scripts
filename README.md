@@ -51,20 +51,6 @@
 - 关键词过滤（支持彻底屏蔽）
 - 指定用户过滤（支持彻底屏蔽）
 
-### 4. Tmall Review Image Filter
-
-- 文件：`tmall-review-image-filter.user.js`
-- 名称：天猫评价默认筛选「图/视频」
-- 当前版本：`1.0.0`
-- 用途：打开天猫 / 淘宝商品详情页后，自动把用户评价的筛选切换到「图/视频」。
-
-主要功能：
-
-- 自动识别评价面板中的「图/视频」「有图/视频」筛选项并点击
-- DOM 变化监听，评价弹层延迟加载或重新打开时也能生效
-- 同一筛选栏只处理一次，用户手动点过筛选项后不再干预
-- 支持菜单开关与「重新筛选本页」
-
 ## 安装方式
 
 ### 用户脚本
@@ -78,7 +64,6 @@
 - `image-helper.user.js`
 - `Custom-Link-Opener.user.js`
 - `Pornhub-Tool.user.js`
-- `tmall-review-image-filter.user.js`
 
 这些脚本也都在文件头提供了 `@downloadURL` 与 `@updateURL`，可用于安装和更新。
 
