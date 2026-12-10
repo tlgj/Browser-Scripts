@@ -3,7 +3,7 @@
 // @name:zh-CN   图片助手
 // @name:en      Image Helper
 // @namespace    https://github.com/tlgj/Browser-Scripts
-// @version      1.17.10
+// @version      1.17.11
 // @description  提取页面图片并清洗到高清，支持多品牌 URL 规则、幻灯片浏览、独立查看器、保存/快速保存/全部保存，并支持脚本黑名单。
 // @author       tlgj
 // @license      MIT
@@ -1396,6 +1396,62 @@
     "noon-cdn": [REUSABLE_RULES.REMOVE_ALL_QUERY],
     "jd-360buyimg": [BRAND_RULES.JD_360BUYIMG_REMOVE_AVIF],
   };
+
+  // ===== Rules: 一致性自检 =====
+  // 目标：把「映射到了 hostType，但 HOST_RULE_MAP 没挂规则链」这类接线错误
+  // 在打开页面时就暴露出来（表现为幻灯片显示 [xxx] 却不清洗），而不是等到线上发现。
+  // 正常情况完全静默，不产生控制台噪音，也不影响任何功能。
+  // 说明：不做反向校验（有规则链但无人映射到该 hostType），因为
+  // jd-360buyimg / shopline-image-cdn / old-order-shopify 由 detectHostTypeByUrlObj
+  // 动态产出，反向校验会稳定误报。
+  function validateRuleTables() {
+    const problems = new Set();
+    const isValidChain = (chain) =>
+      Array.isArray(chain) &&
+      chain.length > 0 &&
+      chain.every((rule) => rule && typeof rule.apply === "function");
+
+    for (const [host, hostType] of EXACT_HOST_MAP) {
+      if (!HOST_RULE_MAP[hostType]) {
+        problems.add(
+          `EXACT_HOST_MAP 的 "${host}" → hostType "${hostType}"，HOST_RULE_MAP 中没有对应规则链`
+        );
+      }
+    }
+
+    for (const rule of PARTIAL_MATCH_RULES) {
+      if (!HOST_RULE_MAP[rule.type]) {
+        problems.add(
+          `PARTIAL_MATCH_RULES 的 "${rule.str}" → hostType "${rule.type}"，HOST_RULE_MAP 中没有对应规则链`
+        );
+      }
+    }
+
+    for (const [hostType, chain] of Object.entries(HOST_RULE_MAP)) {
+      if (!isValidChain(chain)) {
+        problems.add(
+          `HOST_RULE_MAP["${hostType}"] 的规则链为空，或包含缺少 apply() 的规则`
+        );
+      }
+    }
+
+    for (const [chainName, chain] of Object.entries(RULE_CHAINS)) {
+      if (!isValidChain(chain)) {
+        problems.add(
+          `RULE_CHAINS["${chainName}"] 的规则链为空，或包含缺少 apply() 的规则`
+        );
+      }
+    }
+
+    const result = Array.from(problems);
+    if (result.length) {
+      console.warn(
+        `[Image Helper] 规则表自检发现 ${result.length} 处未接线：\n` +
+          result.map((line) => ` · ${line}`).join("\n")
+      );
+    }
+    return result;
+  }
 
   function detectHostTypeByUrlObj(u, fullUrlStr) {
     if (
@@ -4322,6 +4378,9 @@
   // =========================================================
   // 启动
   // =========================================================
+  // 规则表自检先于任何 DOM 操作；正常时静默，仅接线有误时输出 console.warn
+  validateRuleTables();
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", injectButton);
   } else {
