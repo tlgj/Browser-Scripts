@@ -3,12 +3,13 @@
 // @name:zh-CN   图片助手
 // @name:en      Image Helper
 // @namespace    https://github.com/tlgj/Browser-Scripts
-// @version      1.17.9
+// @version      1.17.10
 // @description  提取页面图片并清洗到高清，支持多品牌 URL 规则、幻灯片浏览、独立查看器、保存/快速保存/全部保存，并支持脚本黑名单。
 // @author       tlgj
 // @license      MIT
 // @match        *://*/*
 // @run-at       document-idle
+// @noframes
 // @grant        GM_registerMenuCommand
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -887,7 +888,10 @@
     REMOVE_ALL_QUERY: createRegexRule(/\?.*$/, ""),
     TO_PNG: createRegexRule(/\.(?:webp|jpe?g)(?=\?|$)/i, ".png"),
     REMOVE_VERSION_QUERY: createRegexRule(/\?v=\d+$/, ""),
-    REMOVE_SIZE_SUFFIX: createRegexRule(/_\d+x\d+(?=\.\w+$)/, ""),
+    // 注意：规则作用在完整 URL 字符串上，若用 `\.\w+$` 锚定扩展名结尾，
+    // 带 ?query / #hash 的链接（如识货的 `xxx_800x800.jpg?imageMogr2/...`）会匹配失败，
+    // 导致尺寸后缀残留；这里把结尾放宽为 `[?#]` 或字符串结束。
+    REMOVE_SIZE_SUFFIX: createRegexRule(/_\d+x\d+(?=\.\w+(?:[?#]|$))/, ""),
     SHEIN_LTWEBSTATIC_REMOVE_THUMBNAIL_SUFFIX: createRegexRule(
       /_thumbnail_(?:\d+x\d+|x\d+)(?=\.(?:jpg|jpeg|png|webp|gif|avif)(?:$|[?#]))/i,
       ""
@@ -3467,6 +3471,8 @@
       : "可拖动图片按钮位置";
     btn.setAttribute("aria-label", btn.title);
     btn.style.cursor = SETTINGS.btnPosLocked ? "default" : "pointer";
+    // 锁定状态变化后同步按钮配色/阴影，避免必须刷新页面才看到正确外观
+    applyBtnVisualState(btn, "idle");
     applyBtnPosition(btn);
   }
 
@@ -3533,6 +3539,61 @@
     }
   }
 
+  // 按钮视觉状态（idle / hover / active）：锁定态使用蓝色高亮配色。
+  // 说明：状态由传入的 state 决定，SETTINGS.btnPosLocked 只影响取哪一套配色。
+  // 旧实现里 nextState = isLocked ? (state === "active") : state 会得到布尔值，
+  // 导致锁定后 styleMap[true]/[false] 全部落到 fallback，locked 的 hover/active
+  // 配色永远用不上；这里改为按 state 直接取表。
+  function applyBtnVisualState(btn, state = "idle") {
+    if (!btn) return;
+    const isLocked = SETTINGS.btnPosLocked;
+    const styleMap = {
+      idle: isLocked
+        ? {
+            background: "rgba(28,52,86,0.82)",
+            borderColor: "rgba(120,190,255,0.34)",
+            boxShadow:
+              "0 0 0 1px rgba(120,190,255,0.14), 0 10px 26px rgba(8,20,40,0.26)",
+            transform: "translateY(0)",
+          }
+        : {
+            background: "rgba(18,18,20,0.72)",
+            borderColor: "rgba(255,255,255,0.14)",
+            boxShadow: "none",
+            transform: "translateY(0)",
+          },
+      hover: isLocked
+        ? {
+            background: "rgba(34,62,102,0.86)",
+            borderColor: "rgba(144,205,255,0.46)",
+            boxShadow:
+              "0 0 0 1px rgba(120,190,255,0.18), 0 12px 28px rgba(10,24,48,0.30)",
+            transform: "translateY(-1px)",
+          }
+        : {
+            background: "rgba(28,28,32,0.82)",
+            borderColor: "rgba(255,255,255,0.22)",
+            boxShadow: "0 10px 24px rgba(0,0,0,0.22)",
+            transform: "translateY(-1px)",
+          },
+      active: {
+        background: isLocked ? "rgba(32,58,96,0.88)" : "rgba(36,36,42,0.9)",
+        borderColor: isLocked
+          ? "rgba(144,205,255,0.52)"
+          : "rgba(255,255,255,0.28)",
+        boxShadow: isLocked
+          ? "0 0 0 1px rgba(120,190,255,0.22), 0 8px 20px rgba(10,24,48,0.24)"
+          : "0 6px 16px rgba(0,0,0,0.26)",
+        transform: "translateY(0)",
+      },
+    };
+    const style = styleMap[state] || styleMap.idle;
+    btn.style.background = style.background;
+    btn.style.borderColor = style.borderColor;
+    btn.style.boxShadow = style.boxShadow;
+    btn.style.transform = style.transform;
+  }
+
   function injectButton() {
     // 仅在顶层窗口注入，避免 iframe 内重复出现
     if (window.top && window.top !== window) return;
@@ -3553,55 +3614,8 @@
     if (existed || !document.body) return;
 
     const btn = document.createElement("button");
-    const setBtnInteractiveStyle = (state) => {
-      const isLocked = SETTINGS.btnPosLocked;
-      const nextState = isLocked ? state === "active" : state;
-      const styleMap = {
-        idle: isLocked
-          ? {
-              background: "rgba(28,52,86,0.82)",
-              borderColor: "rgba(120,190,255,0.34)",
-              boxShadow:
-                "0 0 0 1px rgba(120,190,255,0.14), 0 10px 26px rgba(8,20,40,0.26)",
-              transform: "translateY(0)",
-            }
-          : {
-              background: "rgba(18,18,20,0.72)",
-              borderColor: "rgba(255,255,255,0.14)",
-              boxShadow: "none",
-              transform: "translateY(0)",
-            },
-        hover: isLocked
-          ? {
-              background: "rgba(34,62,102,0.86)",
-              borderColor: "rgba(144,205,255,0.46)",
-              boxShadow:
-                "0 0 0 1px rgba(120,190,255,0.18), 0 12px 28px rgba(10,24,48,0.30)",
-              transform: "translateY(-1px)",
-            }
-          : {
-              background: "rgba(28,28,32,0.82)",
-              borderColor: "rgba(255,255,255,0.22)",
-              boxShadow: "0 10px 24px rgba(0,0,0,0.22)",
-              transform: "translateY(-1px)",
-            },
-        active: {
-          background: isLocked ? "rgba(32,58,96,0.88)" : "rgba(36,36,42,0.9)",
-          borderColor: isLocked
-            ? "rgba(144,205,255,0.52)"
-            : "rgba(255,255,255,0.28)",
-          boxShadow: isLocked
-            ? "0 0 0 1px rgba(120,190,255,0.22), 0 8px 20px rgba(10,24,48,0.24)"
-            : "0 6px 16px rgba(0,0,0,0.26)",
-          transform: "translateY(0)",
-        },
-      };
-      const style = styleMap[nextState] || styleMap.idle;
-      btn.style.background = style.background;
-      btn.style.borderColor = style.borderColor;
-      btn.style.boxShadow = style.boxShadow;
-      btn.style.transform = style.transform;
-    };
+    // 视觉状态改为模块级统一实现，便于在设置变更后原地刷新按钮外观
+    const setBtnInteractiveStyle = (state) => applyBtnVisualState(btn, state);
 
     btn.id = BTN_ID;
     btn.type = "button";
@@ -4001,6 +4015,8 @@
       GM_setValue(STORE_KEYS.BTN_POS_LOCKED, SETTINGS.btnPosLocked);
       GM_setValue(STORE_KEYS.SAVE_ROOT_FOLDER, SETTINGS.saveRootFolder);
       saveFilter();
+      // 锁定状态可能刚被切换：原地刷新按钮标题、光标与配色
+      restoreButtonAfterPositionReset(document.getElementById(BTN_ID));
       if (overlay) {
         show(current);
       }
