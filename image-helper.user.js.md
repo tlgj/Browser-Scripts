@@ -2,7 +2,7 @@
 
 > **脚本文件**：[`image-helper.user.js`](./image-helper.user.js)
 
-![version](https://img.shields.io/badge/version-1.17.9-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-1.17.10-blue?style=flat-square)
 ![match](https://img.shields.io/badge/match-*://*/*-green?style=flat-square)
 ![run](https://img.shields.io/badge/run-document--idle-yellow?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-orange?style=flat-square)
@@ -25,7 +25,7 @@
 | 属性         | 值                      |
 | :----------- | :---------------------- |
 | **名称**     | Image Helper / 图片助手 |
-| **版本**     | `1.17.9`                |
+| **版本**     | `1.17.10`               |
 | **运行时机** | `document-idle`         |
 | **匹配范围** | `*://*/*`               |
 | **作者**     | tlgj                    |
@@ -181,6 +181,7 @@
 - 黑名单为**域名**匹配（忽略 `www.` 前缀，`www.example.com` 与 `example.com` 视为同一站点）；输入 `*.example.com` 会被规范化为 `example.com`（不支持通配符）
 - 支持黑名单导入 / 导出（JSON 配置格式版本字段为 `1.2`，**不是**脚本版本号）
 - 支持保存根目录、按钮位置、过滤条件、增强图片发现、文件大小探测等配置持久化
+- 切换「锁定图片按钮位置」并保存后，按钮的标题、`cursor` 与配色会就地刷新，无需刷新页面；锁定态下仍保留 hover / active 高亮反馈（v1.17.10 起）
 - 支持主图加载模式：
   - `clean`：直接加载清洗后的高清链接
   - `raw`：直接加载原始链接
@@ -398,6 +399,7 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 - 包装型 CDN 优先用 `extractEncodedOriginFromPath` / `extractPlainOriginFromWrappedPath`
 - Cloudinary upload 变换路径优先用 `createCloudinaryUploadStripRule`
 - 规则应**幂等**：对已是原图的 URL 再 apply 一次应尽量不变
+- 正则跑在**完整 URL 字符串**上：用 `\.ext$` 锚定扩展名结尾会让带 `?query` / `#hash` 的链接全部匹配失败，应写成 `(?=\.ext(?:[?#]|$))`（v1.17.10 修复的 `REMOVE_SIZE_SUFFIX` 即属此类）
 - 不要过度扩大 host 匹配范围，避免误伤无关域名
 
 ---
@@ -442,7 +444,7 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 - 关闭幻灯片时若仍在扫描 / 探测体积，会立即中止后续探测并丢弃本轮结果，不残留脏列表、不抛错（v1.17.8 起）
 - 后缀名白名单**留空 = 不限**，该空值可正常持久化（v1.17.8 起；旧版会被回落成默认列表）
 - `STYLE_ID`（如 `sih-style-v1440`）与脚本版本号无强制绑定；同页热更新时若旧 style 节点残留，CSS 变更可能不生效
-- 仅在**顶层窗口**注入悬浮按钮，避免 iframe 重复注入
+- 脚本以 `@noframes` 仅在顶层文档运行：悬浮按钮与油猴菜单项都不会在 iframe 内重复出现（v1.17.10 起）；`injectButton` 内的顶层窗口判断保留作兜底
 - 自定义保存文件夹会经 `sanitizeSaveFolderPath` 清洗；全非法输入时回退默认「根目录/标题_时间」
 
 ### 仓库说明
