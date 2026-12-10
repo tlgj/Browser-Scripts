@@ -20,7 +20,13 @@
 // @downloadURL  https://raw.githubusercontent.com/tlgj/Browser-Scripts/main/image-helper/image-helper.user.js
 // @updateURL    https://raw.githubusercontent.com/tlgj/Browser-Scripts/main/image-helper/image-helper.user.js
 // ==/UserScript==
+//
+// ---------------------------------------------------------------------------
+// 此文件由 build.mjs 从 src/ 生成，请勿直接编辑。
+// 修改源码请编辑 src/ 下的文件，然后执行：node build.mjs
+// ---------------------------------------------------------------------------
 
+// Step 0：原脚本主体整体搬运，后续按模块逐步拆分
 (function () {
   "use strict";
 

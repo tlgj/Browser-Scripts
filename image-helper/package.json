@@ -1,0 +1,9 @@
+{
+  "name": "image-helper",
+  "private": true,
+  "description": "Image Helper 用户脚本构建工程（零依赖拼接构建）",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node --check image-helper.user.js"
+  }
+}

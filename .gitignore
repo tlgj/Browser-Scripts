@@ -2,3 +2,4 @@
 .snow/
 __pycache__/
 .workbuddy/
+node_modules/
