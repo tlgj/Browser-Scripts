@@ -2,7 +2,7 @@
 
 > **脚本文件**：[`image-helper.user.js`](./image-helper.user.js)
 
-![version](https://img.shields.io/badge/version-1.17.10-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-1.17.11-blue?style=flat-square)
 ![match](https://img.shields.io/badge/match-*://*/*-green?style=flat-square)
 ![run](https://img.shields.io/badge/run-document--idle-yellow?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-orange?style=flat-square)
@@ -25,7 +25,7 @@
 | 属性         | 值                      |
 | :----------- | :---------------------- |
 | **名称**     | Image Helper / 图片助手 |
-| **版本**     | `1.17.10`               |
+| **版本**     | `1.17.11`               |
 | **运行时机** | `document-idle`         |
 | **匹配范围** | `*://*/*`               |
 | **作者**     | tlgj                    |
@@ -399,6 +399,7 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 - 包装型 CDN 优先用 `extractEncodedOriginFromPath` / `extractPlainOriginFromWrappedPath`
 - Cloudinary upload 变换路径优先用 `createCloudinaryUploadStripRule`
 - 规则应**幂等**：对已是原图的 URL 再 apply 一次应尽量不变
+- 新增 / 调整 host 映射后，打开任意页面看控制台：`validateRuleTables()` 会在「映射到 hostType 但 `HOST_RULE_MAP` 缺链」「规则链为空」「规则缺少 `apply()`」时报 `console.warn` 并列出具体域名；正常时完全静默（v1.17.11 起）
 - 正则跑在**完整 URL 字符串**上：用 `\.ext$` 锚定扩展名结尾会让带 `?query` / `#hash` 的链接全部匹配失败，应写成 `(?=\.ext(?:[?#]|$))`（v1.17.10 修复的 `REMOVE_SIZE_SUFFIX` 即属此类）
 - 不要过度扩大 host 匹配范围，避免误伤无关域名
 
