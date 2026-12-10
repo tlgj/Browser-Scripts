@@ -1,9 +1,13 @@
-// 构建脚本：把 src/ 下的片段按顺序拼接成单文件用户脚本。
+// 构建脚本：把 src/ 下的片段拼接成单文件用户脚本。
 //
 // 为什么用拼接而不是打包器：
 // 源脚本本身就是一个大闭包（IIFE），所有模块共享同一作用域。
 // 拆分时只是把代码段切开，不引入 import/export，按顺序拼回去即可，
 // 因此不需要任何 npm 依赖，也不需要 node_modules。
+//
+// 模块内可以用占位行把另一个文件的内容原地嵌入：
+//     // @include-module: rules.js
+// 这样拆分不会改变代码段的相对顺序，产物可以和拆分前逐字符对齐。
 //
 // 使用：node build.mjs
 
@@ -15,9 +19,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(here, "src");
 const outFile = path.join(here, "image-helper.user.js");
 
-// 拼接顺序 = 模块依赖顺序（被依赖的放前面）。
-// 拆分阶段在这里增删条目即可，注意保持顺序：meta → 规则 → 核心 → UI → 启动。
-const MODULES = ["body.js"];
+// 顶层拼接顺序：head（IIFE 开头）→ body（全部逻辑）→ tail（IIFE 收尾）
+const MODULES = ["head.js", "body.js", "tail.js"];
+
+const INCLUDE_RE = /^[ \t]*\/\/ @include-module:\s*(\S+)[ \t]*$/gm;
+const MAX_DEPTH = 5;
 
 const NOTICE = [
   "//",
@@ -28,11 +34,28 @@ const NOTICE = [
   "",
 ].join("\n");
 
+async function render(file, depth = 0) {
+  if (depth > MAX_DEPTH) {
+    throw new Error(`@include-module 嵌套超过 ${MAX_DEPTH} 层，疑似循环引用：${file}`);
+  }
+  const text = await readFile(path.join(srcDir, file), "utf8");
+
+  let out = "";
+  let lastIndex = 0;
+  for (const match of text.matchAll(INCLUDE_RE)) {
+    out += text.slice(lastIndex, match.index);
+    out += await render(match[1], depth + 1);
+    lastIndex = match.index + match[0].length;
+  }
+  out += text.slice(lastIndex);
+  return out;
+}
+
 const meta = await readFile(path.join(srcDir, "meta.txt"), "utf8");
 
 const parts = [meta.trimEnd() + "\n" + NOTICE];
 for (const file of MODULES) {
-  const code = await readFile(path.join(srcDir, file), "utf8");
+  const code = await render(file);
   parts.push(code.trimEnd() + "\n");
 }
 

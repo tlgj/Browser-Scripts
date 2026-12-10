@@ -452,3 +452,35 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 
 - 详细交互与实现以本文件 + 源码为准；仓库根 `README.md` 只做脚本列表总览
 - 当前仓库**不含** `image-helper.regression.js`；若日后补回归脚本，应同步更新 README
+
+---
+
+## 🛠️ 源码与构建
+
+本目录是构建工程，`image-helper.user.js` 是**产物，不要直接编辑**——改动会在下次构建时被覆盖。
+
+| 文件 | 职责 |
+| :--- | :--- |
+| `src/meta.txt` | Userscript 元数据，`@version` 唯一来源 |
+| `src/head.js` | IIFE 开头（`(function () {` + `"use strict"`） |
+| `src/rules.js` | 规则 helpers、`REUSABLE_RULES`、`BRAND_RULES`、`RULE_CHAINS`、三张映射表、`validateRuleTables`、`detectHostTypeByUrlObj`、`cleanUrl` |
+| `src/body.js` | 其余逻辑：常量、文件名工具、设置与黑名单、样式注入、候选提取、体积过滤、下载、幻灯片、查看器、两个面板、启动 |
+| `src/tail.js` | IIFE 收尾 `})();` |
+
+构建（零依赖，不需要 `npm install`）：
+
+```bash
+node build.mjs      # 或 npm run build
+```
+
+### 拼接约定
+
+`build.mjs` 按 `MODULES` 顺序拼接文件；`src/` 内任意文件可以用占位行把另一个文件原地嵌入：
+
+```js
+  // @include-module: rules.js
+```
+
+这样拆分不会改变代码段的**相对顺序**，产物可以与拆分前逐字符对齐——这是判断「搬运有没有出错」最可靠的方法：先备份产物，改完构建，对比两者去掉空白后的 IIFE 正文是否完全相同。
+
+新增模块时同步改 `build.mjs` 的 `MODULES` 或父文件里的 `@include-module`，顺序原则是**被依赖的放前面**。

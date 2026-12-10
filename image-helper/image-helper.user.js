@@ -26,7 +26,6 @@
 // 修改源码请编辑 src/ 下的文件，然后执行：node build.mjs
 // ---------------------------------------------------------------------------
 
-// Step 0：原脚本主体整体搬运，后续按模块逐步拆分
 (function () {
   "use strict";
 
@@ -1504,6 +1503,7 @@
     for (const r of rules) newUrl = r.apply(newUrl);
     return { raw: urlStr, clean: newUrl, hostType };
   }
+
 
   // =========================================================
   // 2) 提取候选图片
@@ -4392,4 +4392,5 @@
   } else {
     injectButton();
   }
+
 })();
