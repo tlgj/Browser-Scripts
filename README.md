@@ -6,7 +6,7 @@
 
 ### 1. Image Helper
 
-- 文件：`image-helper.user.js`
+- 文件：`image-helper/image-helper.user.js`
 - 名称：Image Helper / 图片助手
 - 当前版本：`1.17.11`
 - 用途：提取页面图片并按站点规则清洗到高清图，支持查看、筛选与保存。
@@ -20,7 +20,7 @@
 - 支持脚本黑名单
 - 支持多品牌、多站点图片链接规则处理
 
-详细说明见：`image-helper.user.js.md`
+详细说明见：`image-helper/README.md`
 
 ### 2. Custom Link Opener
 
@@ -61,7 +61,7 @@
 
 仓库内当前可直接安装的用户脚本：
 
-- `image-helper.user.js`
+- `image-helper/image-helper.user.js`
 - `Custom-Link-Opener.user.js`
 - `Pornhub-Tool.user.js`
 
