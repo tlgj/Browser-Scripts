@@ -462,12 +462,13 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 | 文件 | 职责 |
 | :--- | :--- |
 | `src/meta.txt` | Userscript 元数据，`@version` 唯一来源 |
-| `src/head.js` | IIFE 开头（`(function () {` + `"use strict"`） |
 | `src/rules.js` | 规则 helpers、`REUSABLE_RULES`、`BRAND_RULES`、`RULE_CHAINS`、三张映射表、`validateRuleTables`、`detectHostTypeByUrlObj`、`cleanUrl` |
 | `src/core.js` | 文件名清洗（`sanitizeFilename`、`sanitizeSaveFolderPath` 等）、`STORE_KEYS`/`DEFAULTS`/`SETTINGS`、过滤器与黑名单持久化、黑名单匹配与按钮显隐 |
 | `src/extract.js` | 候选提取（`extractCandidates`、`srcset` 解析）、Content-Length 探测与体积过滤、后缀白名单、下载（`gmDownloadUnified`、批量保存、快速保存、停止） |
-| `src/body.js` | 其余 UI 与启动：`FOOTER_HEIGHT_PX`、样式注入、幻灯片、查看器、悬浮按钮、两个设置面板、菜单与启动 |
-| `src/tail.js` | IIFE 收尾 `})();` |
+| `src/styles.css` | 全部注入样式（`injectStyles` 用的那份 CSS），构建时编译成字符串常量 `STYLE_TEXT` |
+| `src/ui.js` | 仅剩的界面与启动逻辑：`FOOTER_HEIGHT_PX`、样式注入、幻灯片、独立查看器、悬浮按钮、两个设置面板、菜单与启动 |
+
+IIFE 的头尾（`(function () { "use strict";` … `})();`）由 `build.mjs` 自动包裹，不再单独占文件。
 
 构建（零依赖，不需要 `npm install`）：
 
@@ -486,3 +487,11 @@ node build.mjs      # 或 npm run build
 这样拆分不会改变代码段的**相对顺序**，产物可以与拆分前逐字符对齐——这是判断「搬运有没有出错」最可靠的方法：先备份产物，改完构建，对比两者去掉空白后的 IIFE 正文是否完全相同。
 
 新增模块时同步改 `build.mjs` 的 `MODULES` 或父文件里的 `@include-module`，顺序原则是**被依赖的放前面**。
+
+CSS 单独用另一种占位，构建时整份读入并 `JSON.stringify` 成字符串字面量，因此不需要在 CSS 里手工处理引号和换行：
+
+```js
+  const STYLE_TEXT = /* @inline-css styles.css */ "";
+```
+
+改样式只改 `src/styles.css`，改完记得重新构建——产物里的样式是编译进去的副本。

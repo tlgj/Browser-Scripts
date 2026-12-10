@@ -5,9 +5,11 @@
 // 拆分时只是把代码段切开，不引入 import/export，按顺序拼回去即可，
 // 因此不需要任何 npm 依赖，也不需要 node_modules。
 //
-// 模块内可以用占位行把另一个文件的内容原地嵌入：
-//     // @include-module: rules.js
-// 这样拆分不会改变代码段的相对顺序，产物可以和拆分前逐字符对齐。
+// 两种占位机制：
+//   1) 嵌入另一个 JS 片段，原地展开：
+//        // @include-module: rules.js
+//   2) 内嵌整份 CSS 为字符串字面量（构建时转义）：
+//        style.textContent = /* @inline-css styles.css */ "";
 //
 // 使用：node build.mjs
 
@@ -19,10 +21,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(here, "src");
 const outFile = path.join(here, "image-helper.user.js");
 
-// 顶层拼接顺序：head（IIFE 开头）→ body（全部逻辑）→ tail（IIFE 收尾）
-const MODULES = ["head.js", "body.js", "tail.js"];
+// 顶层拼接顺序：只有 ui.js；IIFE 的头尾由本脚本自动包裹
+const MODULES = ["ui.js"];
+
+const IIFE_HEAD = '(function () {\n  "use strict";\n';
+const IIFE_TAIL = "})();\n";
 
 const INCLUDE_RE = /^[ \t]*\/\/ @include-module:\s*(\S+)[ \t]*$/gm;
+const INLINE_CSS_RE = /\/\*\s*@inline-css\s+(\S+)\s*\*\/\s*""/g;
 const MAX_DEPTH = 5;
 
 const NOTICE = [
@@ -53,15 +59,31 @@ async function render(file, depth = 0) {
   return out;
 }
 
+// 把 /* @inline-css xxx.css */ "" 替换成 JSON 字符串字面量，
+// 转义交给 JSON.stringify，CSS 里的引号和换行都会被安全处理
+async function inlineCss(text) {
+  let out = "";
+  let lastIndex = 0;
+  for (const match of text.matchAll(INLINE_CSS_RE)) {
+    out += text.slice(lastIndex, match.index);
+    const css = await readFile(path.join(srcDir, match[1]), "utf8");
+    out += JSON.stringify(css);
+    lastIndex = match.index + match[0].length;
+  }
+  out += text.slice(lastIndex);
+  return out;
+}
+
 const meta = await readFile(path.join(srcDir, "meta.txt"), "utf8");
 
 const parts = [meta.trimEnd() + "\n" + NOTICE];
+parts.push(IIFE_HEAD);
 for (const file of MODULES) {
-  const code = await render(file);
-  parts.push(code.trimEnd() + "\n");
+  parts.push((await render(file)).trimEnd() + "\n");
 }
+parts.push(IIFE_TAIL);
 
-const output = parts.join("\n");
+const output = await inlineCss(parts.join("\n"));
 await writeFile(outFile, output, "utf8");
 console.log(
   `built ${path.basename(outFile)}  ${output.split("\n").length} 行  ${Buffer.byteLength(output)} 字节`
