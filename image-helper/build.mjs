@@ -44,7 +44,9 @@ async function render(file, depth = 0) {
   let lastIndex = 0;
   for (const match of text.matchAll(INCLUDE_RE)) {
     out += text.slice(lastIndex, match.index);
-    out += await render(match[1], depth + 1);
+    // 去掉被嵌入文件末尾的换行/空行，分隔统一由父文件中的空行提供，
+    // 这样拆分前后产物的空行数量保持一致
+    out += (await render(match[1], depth + 1)).replace(/\s+$/, "");
     lastIndex = match.index + match[0].length;
   }
   out += text.slice(lastIndex);

@@ -464,7 +464,8 @@ cleanUrl(urlStr) → { raw, clean, hostType }
 | `src/meta.txt` | Userscript 元数据，`@version` 唯一来源 |
 | `src/head.js` | IIFE 开头（`(function () {` + `"use strict"`） |
 | `src/rules.js` | 规则 helpers、`REUSABLE_RULES`、`BRAND_RULES`、`RULE_CHAINS`、三张映射表、`validateRuleTables`、`detectHostTypeByUrlObj`、`cleanUrl` |
-| `src/body.js` | 其余逻辑：常量、文件名工具、设置与黑名单、样式注入、候选提取、体积过滤、下载、幻灯片、查看器、两个面板、启动 |
+| `src/core.js` | 文件名清洗（`sanitizeFilename`、`sanitizeSaveFolderPath` 等）、`STORE_KEYS`/`DEFAULTS`/`SETTINGS`、过滤器与黑名单持久化、黑名单匹配与按钮显隐 |
+| `src/body.js` | 其余逻辑：`FOOTER_HEIGHT_PX`、样式注入、候选提取、体积过滤、下载、幻灯片、查看器、两个面板、启动 |
 | `src/tail.js` | IIFE 收尾 `})();` |
 
 构建（零依赖，不需要 `npm install`）：
